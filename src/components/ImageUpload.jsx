@@ -102,7 +102,7 @@ export default function ImageUpload({ value, onChange }) {
                     ref={fileInputRef}
                     type="file"
                     accept="image/jpeg,image/png,image/webp,image/gif"
-                    capture="user"
+
                     onChange={handleFileChange}
                     tabIndex={-1}
                     aria-hidden="true"
