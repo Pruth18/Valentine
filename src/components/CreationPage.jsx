@@ -27,7 +27,7 @@ export default function CreationPage() {
         setTimeout(() => setToast(null), 2500)
     }
 
-    const handleGenerate = () => {
+    const handleGenerate = async () => {
         if (!name.trim()) {
             showToast('Please enter the recipient\'s name')
             return
@@ -38,14 +38,37 @@ export default function CreationPage() {
         }
 
         setLoading(true)
+        setGeneratedUrl(null)
 
-        // Tiny delay so user sees the loading state
-        setTimeout(() => {
-            const url = buildGreetingUrl(name.trim(), photo, message.trim() || '')
-            setGeneratedUrl(url)
-            setUrlWarning(estimateUrlLength(url) > 50000)
-            setLoading(false)
-        }, 400)
+        try {
+            // Try the short-URL API first (works on Vercel)
+            const res = await fetch('/api/store', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    name: name.trim(),
+                    photo,
+                    message: message.trim() || '',
+                }),
+            })
+
+            if (res.ok) {
+                const { id } = await res.json()
+                const url = `${window.location.origin}/?id=${id}`
+                setGeneratedUrl(url)
+                setUrlWarning(false)
+                setLoading(false)
+                return
+            }
+        } catch {
+            // API not available (local dev) — fall through to hash approach
+        }
+
+        // Fallback: hash-based URL (works locally without Vercel Blob)
+        const url = buildGreetingUrl(name.trim(), photo, message.trim() || '')
+        setGeneratedUrl(url)
+        setUrlWarning(estimateUrlLength(url) > 5000)
+        setLoading(false)
     }
 
     const handleCopy = async () => {
@@ -133,7 +156,7 @@ export default function CreationPage() {
                             {urlWarning && (
                                 <div className="url-warning">
                                     <span>⚠️</span>
-                                    <span>This URL is very long. Some browsers or apps may truncate it. Consider using a smaller or lower-quality image.</span>
+                                    <span>Falling back to a long URL. Set up Vercel Blob storage for short shareable links.</span>
                                 </div>
                             )}
 
